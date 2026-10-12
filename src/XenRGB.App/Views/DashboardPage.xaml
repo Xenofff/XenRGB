@@ -8,7 +8,7 @@
     mc:Ignorable="d">
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="24" Padding="32,24,32,32">
+        <StackPanel Spacing="20" Padding="32,20,32,32">
             
             <!-- Header and Quick Controls Bar -->
             <Grid ColumnSpacing="16">
@@ -48,44 +48,111 @@
                 </StackPanel>
             </Grid>
 
-            <!-- 2D Spatial Canvas Area -->
-            <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            <!-- 2D Spatial Canvas & Live Controller Card (Liquid Glass style matching Landing Page) -->
+            <Border Background="#0A0D15"
+                    BorderBrush="#1B2236"
                     BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="20">
+                    CornerRadius="16"
+                    Padding="20,16,20,20">
                 <StackPanel Spacing="16">
+                    <!-- Toolbar with SELECT EFFECT chips on left, Metrics on right -->
                     <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="Spatial Desktop Canvas" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="Medium" />
-                            <TextBlock Text="Drag and position RGB devices in 2D space. Lighting effects flow naturally across your entire desktop."
-                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Effect Selector Chips -->
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Text="SELECT EFFECT:"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       Foreground="#6C7A9C"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,4,0" />
+                            
+                            <StackPanel x:Name="EffectChipsPanel"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <!-- Dynamically populated effect chips -->
+                            </StackPanel>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                            <Button Content="Reset Setup" Click="ResetLayout_Click" Style="{ThemeResource SubtleButtonStyle}" />
-                            <Button Content="Save Setup" Click="SaveLayout_Click" Style="{ThemeResource DefaultButtonStyle}" />
+
+                        <!-- Right: Performance Metrics & Setup Buttons -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Button Content="Reset Setup" Click="ResetLayout_Click" Style="{ThemeResource SubtleButtonStyle}" FontSize="12" Padding="8,4" />
+                            <Button Content="Save Setup" Click="SaveLayout_Click" Style="{ThemeResource DefaultButtonStyle}" FontSize="12" Padding="8,4" />
+
+                            <Border Width="1" Height="22" Background="#1B2236" Margin="4,0" />
+
+                            <!-- FPS Badge -->
+                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Text="FPS" FontSize="11" Foreground="#5A6682" />
+                                    <TextBlock x:Name="FpsMetricText" Text="60.0" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" FontFamily="Consolas" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- CPU Badge -->
+                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Text="CPU" FontSize="11" Foreground="#5A6682" />
+                                    <TextBlock Text="6.4 W" FontSize="11" FontWeight="Bold" Foreground="#00F59B" FontFamily="Consolas" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Pacing Badge -->
+                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
+                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Text="Pacing" FontSize="11" Foreground="#5A6682" />
+                                    <TextBlock Text="WaitableTimer" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" FontFamily="Consolas" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Grid>
 
-                    <!-- Interactive Virtual Canvas Area -->
-                    <Border Background="#0D1117"
-                            BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+                    <!-- Interactive Virtual Canvas Area with Dark Grid -->
+                    <Border Background="#06080E"
+                            BorderBrush="#181F30"
                             BorderThickness="1"
-                            CornerRadius="8"
-                            Height="420">
-                        <Canvas x:Name="SpatialSurface"
-                                SizeChanged="SpatialSurface_SizeChanged"
-                                PointerPressed="SpatialSurface_PointerPressed"
-                                PointerMoved="SpatialSurface_PointerMoved"
-                                PointerReleased="SpatialSurface_PointerReleased">
-                            <!-- Device graphical placements are dynamically rendered here -->
-                        </Canvas>
+                            CornerRadius="10"
+                            Height="480">
+                        <Grid>
+                            <!-- Grid Lines Background -->
+                            <Canvas x:Name="GridCanvas" IsHitTestVisible="False" />
+
+                            <!-- Ambient Desk Strip across top -->
+                            <Canvas x:Name="AmbientStripCanvas" IsHitTestVisible="False" />
+
+                            <!-- Interactive Device Canvas Surface -->
+                            <Canvas x:Name="SpatialSurface"
+                                    SizeChanged="SpatialSurface_SizeChanged"
+                                    PointerPressed="SpatialSurface_PointerPressed"
+                                    PointerMoved="SpatialSurface_PointerMoved"
+                                    PointerReleased="SpatialSurface_PointerReleased">
+                                <!-- Device graphical placements are dynamically rendered here -->
+                            </Canvas>
+
+                            <!-- Bottom-right Hint Badge -->
+                            <StackPanel Orientation="Horizontal"
+                                        Spacing="6"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Margin="0,0,16,12"
+                                        IsHitTestVisible="False">
+                                <FontIcon Glyph="&#xE735;" FontSize="11" Foreground="#5A6682" VerticalAlignment="Center" />
+                                <TextBlock Text="Interactive canvas • Drag devices to position in 2D space"
+                                           FontSize="11"
+                                           Foreground="#5A6682" />
+                            </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Selected Device Inspector & Canvas Coordinates Controls -->
                     <Border x:Name="InspectorPanel"
-                            Background="{ThemeResource LayerFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            Background="#0E1320"
+                            BorderBrush="#1F283E"
                             BorderThickness="1"
                             CornerRadius="8"
                             Padding="16"

@@ -29,9 +29,10 @@ public sealed class EffectRegistry
     public void RegisterBuiltInEffects()
     {
         Register(new CottonCandyEffect());
-        Register(new PlainColorEffect());
-        Register(new BiohazardEffect());
         Register(new RainbowEffect());
+        Register(new BiohazardEffect());
+        Register(new CyberpunkNeonEffect());
+        Register(new PlainColorEffect());
     }
 
     public void Register(IEffect effect)

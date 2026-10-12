@@ -1,0 +1,30 @@
+{
+  "id": "cyberpunk-neon",
+  "name": "Cyberpunk Neon",
+  "author": "XenRGB",
+  "version": "1.0.0",
+  "description": "Electric neon cyan and hot magenta dual-tone cyberpunk light waves.",
+  "category": "Animated",
+  "parameters": [
+    {
+      "name": "speed",
+      "displayName": "Wave Speed",
+      "type": "float",
+      "defaultValue": 1.2,
+      "min": 0.1,
+      "max": 5.0
+    },
+    {
+      "name": "color_cyan",
+      "displayName": "Neon Cyan",
+      "type": "color",
+      "defaultValue": "#00F0FF"
+    },
+    {
+      "name": "color_magenta",
+      "displayName": "Hot Magenta",
+      "type": "color",
+      "defaultValue": "#FF0090"
+    }
+  ]
+}
