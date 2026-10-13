@@ -158,24 +158,34 @@ public sealed class CottonCandyEffect : EffectBase
         }
 
         float speedMult = GetFloat("speed", 30f) / 10f;
-        float dt = (_lastTime > 0f && context.TotalTime > _lastTime)
-            ? Math.Clamp(context.TotalTime - _lastTime, 0.001f, 0.1f)
-            : Math.Clamp(context.DeltaTime, 0.001f, 0.1f);
+        float elapsed = (_lastTime >= 0f && context.TotalTime > _lastTime)
+            ? context.TotalTime - _lastTime
+            : context.DeltaTime;
+        _lastTime = context.TotalTime;
 
-        for (int i = 0; i < MaxBlobs; i++)
+        // Step simulation with a fixed sub-step (capped at 3.0s catch-up)
+        float remaining = Math.Min(elapsed, 3.0f);
+        if (remaining <= 0f) remaining = 0.033f;
+
+        while (remaining > 0f)
         {
-            _blobs[i].X += _blobs[i].VX * speedMult * dt;
-            _blobs[i].Y += _blobs[i].VY * speedMult * dt;
+            float step = Math.Min(remaining, 0.05f);
+            remaining -= step;
 
-            // Seamless boundary respawn when completely off canvas
-            if (_blobs[i].X > 400f || _blobs[i].X < -80f ||
-                _blobs[i].Y > 280f || _blobs[i].Y < -80f)
+            for (int i = 0; i < MaxBlobs; i++)
             {
-                SpawnBlob(i, randomOnCanvas: false);
+                _blobs[i].X += _blobs[i].VX * speedMult * step;
+                _blobs[i].Y += _blobs[i].VY * speedMult * step;
+
+                // Seamless boundary respawn when completely off canvas
+                if (_blobs[i].X > 400f || _blobs[i].X < -80f ||
+                    _blobs[i].Y > 280f || _blobs[i].Y < -80f)
+                {
+                    SpawnBlob(i, randomOnCanvas: false);
+                }
             }
         }
 
-        _lastTime = context.TotalTime;
         OnUpdate(context);
     }
 
@@ -184,7 +194,7 @@ public sealed class CottonCandyEffect : EffectBase
         float fTime = (float)time;
         if (!_initialized || Math.Abs(fTime - _lastTime) > 0.001f)
         {
-            float dt = _lastTime > 0f ? Math.Clamp(fTime - _lastTime, 0.001f, 0.1f) : 0.033f;
+            float dt = _lastTime >= 0f ? Math.Max(fTime - _lastTime, 0.001f) : 0.033f;
             Update(new EffectContext(dt, fTime));
         }
 

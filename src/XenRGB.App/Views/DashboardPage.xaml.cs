@@ -31,7 +31,6 @@ public sealed partial class DashboardPage : Page
 
     // Fast cache of LED brushes for zero-allocation 30 FPS UI animation
     private readonly List<(SolidColorBrush Brush, int LedIndex, string DeviceId)> _activeLedBrushes = new();
-    private readonly List<SolidColorBrush> _ambientStripBrushes = new();
     private readonly Dictionary<string, Border> _placementContainers = new();
 
     public DashboardPage()
@@ -53,7 +52,6 @@ public sealed partial class DashboardPage : Page
     private void OnPageLoaded(object sender, RoutedEventArgs e)
     {
         UpdateStatusUi();
-        UpdateEffectChips();
         RebuildCanvasVisuals();
         _ledRefreshTimer.Start();
         _isInitializing = false;
@@ -69,7 +67,6 @@ public sealed partial class DashboardPage : Page
         DispatcherQueue.TryEnqueue(() =>
         {
             UpdateStatusUi();
-            UpdateEffectChips();
         });
     }
 
@@ -110,68 +107,11 @@ public sealed partial class DashboardPage : Page
         BrightnessLabel.Text = $"{(int)(_coord.Engine.MasterBrightness * 100f)}%";
     }
 
-    private void UpdateEffectChips()
-    {
-        EffectChipsPanel.Children.Clear();
-
-        var effects = _coord.Effects.AllEffects;
-        var activeEffect = _coord.Engine.ActiveEffect;
-
-        foreach (var effect in effects)
-        {
-            bool isCurrent = activeEffect != null && string.Equals(activeEffect.Id, effect.Id, StringComparison.OrdinalIgnoreCase);
-
-            var chip = new Button
-            {
-                Content = effect.Name,
-                Tag = effect.Id,
-                FontSize = 12,
-                CornerRadius = new CornerRadius(16),
-                Padding = new Thickness(14, 5, 14, 5),
-                Margin = new Thickness(0, 0, 4, 0),
-                FontWeight = isCurrent ? FontWeights.SemiBold : FontWeights.Normal
-            };
-
-            if (isCurrent)
-            {
-                chip.Background = new SolidColorBrush(Color.FromArgb(255, 16, 36, 56));
-                chip.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 0, 240, 255));
-                chip.BorderThickness = new Thickness(1.5);
-                chip.Foreground = new SolidColorBrush(Colors.White);
-            }
-            else
-            {
-                chip.Background = new SolidColorBrush(Color.FromArgb(255, 17, 22, 34));
-                chip.BorderBrush = new SolidColorBrush(Color.FromArgb(255, 33, 42, 62));
-                chip.BorderThickness = new Thickness(1);
-                chip.Foreground = new SolidColorBrush(Color.FromArgb(255, 140, 154, 178));
-            }
-
-            chip.Click += (s, e) =>
-            {
-                if (s is Button btn && btn.Tag is string effectId)
-                {
-                    var chosen = _coord.Effects.GetEffect(effectId);
-                    if (chosen != null)
-                    {
-                        _coord.Engine.ActiveEffect = chosen;
-                        UpdateEffectChips();
-                        UpdateStatusUi();
-                    }
-                }
-            };
-
-            EffectChipsPanel.Children.Add(chip);
-        }
-    }
-
     private void RebuildCanvasVisuals()
     {
         SpatialSurface.Children.Clear();
         GridCanvas.Children.Clear();
-        AmbientStripCanvas.Children.Clear();
         _activeLedBrushes.Clear();
-        _ambientStripBrushes.Clear();
         _placementContainers.Clear();
 
         double canvasWidth = SpatialSurface.ActualWidth > 0 ? SpatialSurface.ActualWidth : 880;
@@ -180,10 +120,7 @@ public sealed partial class DashboardPage : Page
         // 1. Draw Subtle Background Grid
         DrawGrid(canvasWidth, canvasHeight);
 
-        // 2. Draw Top Ambient Desk Strip
-        DrawAmbientStrip(canvasWidth);
-
-        // 3. Render Devices with authentic layouts and individual LEDs
+        // 2. Render physically present devices with authentic layouts and individual LEDs
         foreach (var placement in _coord.Canvas.Placements)
         {
             var device = _coord.AllDevices.FirstOrDefault(d => d.Id == placement.DeviceId);
@@ -264,30 +201,6 @@ public sealed partial class DashboardPage : Page
         }
     }
 
-    private void DrawAmbientStrip(double width)
-    {
-        const int dotCount = 38;
-        double startX = 40;
-        double endX = width - 40;
-        double step = (endX - startX) / (dotCount - 1);
-        double y = 20;
-
-        for (int i = 0; i < dotCount; i++)
-        {
-            var brush = new SolidColorBrush(Color.FromArgb(255, 40, 20, 60));
-            var dot = new Ellipse
-            {
-                Width = 5,
-                Height = 5,
-                Fill = brush
-            };
-            Canvas.SetLeft(dot, startX + i * step - 2.5);
-            Canvas.SetTop(dot, y - 2.5);
-            AmbientStripCanvas.Children.Add(dot);
-            _ambientStripBrushes.Add(brush);
-        }
-    }
-
     private void PopulateDeviceLeds(IRgbDevice device, Canvas canvas, double w, double h)
     {
         bool isKeyboard = device.DeviceType == RgbDeviceType.Keyboard ||
@@ -330,58 +243,75 @@ public sealed partial class DashboardPage : Page
         }
         else if (isMotherboard && device.LedCoordinates.Count >= 16)
         {
-            // Motherboard / ARGB Fans: Concentric circular fan shroud rings
-            int fanCount = 3;
-            double fanSpacing = h / fanCount;
-            double fanCenterX = w / 2;
+            // Motherboard ARGB Fans: 3 vertical fans (Fan 0, 1, 2)
+            double innerW = w - 16;
+            double innerH = h - 16;
+            double fanCenterX = 0.58 * innerW + 8;
+            double rOuterX = 0.28 * innerW;
+            double rOuterY = 0.10 * innerH;
 
-            for (int f = 0; f < fanCount; f++)
+            // Motherboard I/O shield armor container on the left
+            var ioArmor = new Border
             {
-                double fanCenterY = (f + 0.5) * fanSpacing;
-                double fanRadius = Math.Min(fanSpacing * 0.44, w * 0.44);
+                Width = Math.Max(18, 0.22 * innerW),
+                Height = 0.70 * innerH,
+                CornerRadius = new CornerRadius(6),
+                Background = new SolidColorBrush(Color.FromArgb(50, 12, 16, 26)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
+                BorderThickness = new Thickness(0.5)
+            };
+            Canvas.SetLeft(ioArmor, 8 + 0.03 * innerW);
+            Canvas.SetTop(ioArmor, 8 + 0.12 * innerH);
+            canvas.Children.Add(ioArmor);
 
-                // Outer fan ring
+            for (int f = 0; f < 3; f++)
+            {
+                double fanCenterY = (0.20 + f * 0.30) * innerH + 8;
+
+                // Outer fan shroud ring
                 var fanRing = new Ellipse
                 {
-                    Width = fanRadius * 2,
-                    Height = fanRadius * 2,
-                    Fill = new SolidColorBrush(Color.FromArgb(80, 10, 14, 22)),
-                    Stroke = new SolidColorBrush(Color.FromArgb(70, 31, 40, 62)),
+                    Width = rOuterX * 2,
+                    Height = rOuterY * 2,
+                    Fill = new SolidColorBrush(Color.FromArgb(60, 10, 14, 22)),
+                    Stroke = new SolidColorBrush(Color.FromArgb(90, 0, 240, 255)),
                     StrokeThickness = 1
                 };
-                Canvas.SetLeft(fanRing, fanCenterX - fanRadius);
-                Canvas.SetTop(fanRing, fanCenterY - fanRadius);
+                Canvas.SetLeft(fanRing, fanCenterX - rOuterX);
+                Canvas.SetTop(fanRing, fanCenterY - rOuterY);
                 canvas.Children.Add(fanRing);
 
-                // Inner hub
+                // Inner hub ring
+                double rInnerX = 0.14 * innerW;
+                double rInnerY = 0.05 * innerH;
                 var innerHub = new Ellipse
                 {
-                    Width = fanRadius * 0.7,
-                    Height = fanRadius * 0.7,
-                    Fill = new SolidColorBrush(Color.FromArgb(120, 8, 10, 16)),
-                    Stroke = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)),
+                    Width = rInnerX * 2,
+                    Height = rInnerY * 2,
+                    Fill = new SolidColorBrush(Color.FromArgb(100, 8, 10, 16)),
+                    Stroke = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)),
                     StrokeThickness = 0.5
                 };
-                Canvas.SetLeft(innerHub, fanCenterX - (fanRadius * 0.35));
-                Canvas.SetTop(innerHub, fanCenterY - (fanRadius * 0.35));
+                Canvas.SetLeft(innerHub, fanCenterX - rInnerX);
+                Canvas.SetTop(innerHub, fanCenterY - rInnerY);
                 canvas.Children.Add(innerHub);
             }
 
-            // Individual LED dots around fans
+            // Individual LED dots around fans and onboard armor
             foreach (var led in device.LedCoordinates)
             {
-                double lx = led.LocalX * (w - 16) + 8;
-                double ly = led.LocalY * (h - 16) + 8;
+                double lx = led.LocalX * innerW + 8;
+                double ly = led.LocalY * innerH + 8;
 
                 var brush = new SolidColorBrush(Color.FromArgb(255, 30, 20, 45));
                 var dot = new Ellipse
                 {
-                    Width = 7,
-                    Height = 7,
+                    Width = 6.5,
+                    Height = 6.5,
                     Fill = brush
                 };
-                Canvas.SetLeft(dot, lx - 3.5);
-                Canvas.SetTop(dot, ly - 3.5);
+                Canvas.SetLeft(dot, lx - 3.25);
+                Canvas.SetTop(dot, ly - 3.25);
                 canvas.Children.Add(dot);
 
                 _activeLedBrushes.Add((brush, led.Index, device.Id));
@@ -434,19 +364,6 @@ public sealed partial class DashboardPage : Page
                         var c = colors[item.LedIndex];
                         item.Brush.Color = Color.FromArgb(255, c.R, c.G, c.B);
                     }
-                }
-            }
-
-            // 2. Update ambient strip preview from active effect
-            var activeEffect = _coord.Engine.ActiveEffect;
-            if (activeEffect != null && _ambientStripBrushes.Count > 0)
-            {
-                double time = _coord.Engine.RenderedFrames / 15.0;
-                for (int i = 0; i < _ambientStripBrushes.Count; i++)
-                {
-                    float normX = (float)i / (_ambientStripBrushes.Count - 1);
-                    var rgb = activeEffect.Evaluate(new Point2D(normX, 0.05f), time);
-                    _ambientStripBrushes[i].Color = Color.FromArgb(255, rgb.R, rgb.G, rgb.B);
                 }
             }
         }

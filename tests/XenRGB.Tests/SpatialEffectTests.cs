@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -15,6 +15,17 @@ namespace XenRGB.Tests;
 
 public class SpatialEffectTests
 {
+    [Fact]
+    public void TestECoreDetection()
+    {
+        long mask = PowerEfficiencyHelper.GetEfficiencyCoresMask();
+        bool hasECores = PowerEfficiencyHelper.HasEfficiencyCores();
+        bool assigned = PowerEfficiencyHelper.AssignToEfficiencyCores(true);
+        Assert.True(hasECores);
+        Assert.Equal(0xF0000, mask);
+        Assert.True(assigned);
+    }
+
     [Fact]
     public void Requirement1_LedInCenterOfCanvas_GetsCenterColor()
     {

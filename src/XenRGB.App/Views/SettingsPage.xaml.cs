@@ -34,6 +34,14 @@ public sealed partial class SettingsPage : Page
         if (lang == "ru-RU") LanguageComboBox.SelectedIndex = 1;
         else LanguageComboBox.SelectedIndex = 0;
 
+        bool hasECores = XenRGB.Core.Engine.PowerEfficiencyHelper.HasEfficiencyCores();
+        ECoresToggle.IsEnabled = hasECores;
+        ECoresToggle.IsOn = hasECores && settings.PreferEfficiencyCores;
+        if (!hasECores)
+        {
+            ECoresDescription.Text = "Intel hybrid architecture (E-cores) not detected on this CPU.";
+        }
+
         MinimizeToTrayToggle.IsOn = settings.MinimizeToTrayOnClose;
         _isInitializing = false;
     }
@@ -73,6 +81,16 @@ public sealed partial class SettingsPage : Page
         if (_isInitializing) return;
 
         _coord.ConfigService.Settings.MinimizeToTrayOnClose = MinimizeToTrayToggle.IsOn;
+        _ = _coord.ConfigService.SaveAsync();
+    }
+
+    private void ECoresToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        bool prefer = ECoresToggle.IsOn;
+        _coord.ConfigService.Settings.PreferEfficiencyCores = prefer;
+        XenRGB.Core.Engine.PowerEfficiencyHelper.AssignToEfficiencyCores(prefer);
         _ = _coord.ConfigService.SaveAsync();
     }
 

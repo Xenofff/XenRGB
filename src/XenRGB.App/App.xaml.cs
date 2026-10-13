@@ -31,8 +31,6 @@ public partial class App : Application
     /// </summary>
     public App()
     {
-        XenRGB.Core.Engine.PowerEfficiencyHelper.EnableEcoQoS();
-
         UnhandledException += (sender, args) =>
         {
             try
@@ -49,6 +47,10 @@ public partial class App : Application
         {
             var configSvc = new XenRGB.Core.Configuration.JsonConfigurationService();
             configSvc.LoadAsync().GetAwaiter().GetResult();
+            if (configSvc.Settings.PreferEfficiencyCores)
+            {
+                XenRGB.Core.Engine.PowerEfficiencyHelper.AssignToEfficiencyCores(true);
+            }
             if (!string.IsNullOrEmpty(configSvc.Settings.Language))
             {
                 Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = configSvc.Settings.Language;

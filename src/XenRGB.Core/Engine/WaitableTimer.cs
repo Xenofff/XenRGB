@@ -75,13 +75,22 @@ public static class WaitableTimer
         if (_timerCreated && _threadTimer != IntPtr.Zero)
             return _threadTimer;
 
-        // Standard waitable timer allows timer coalescing and CPU C-state power saving (C3/C6+).
-        // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION prevents CPU low-power states per Microsoft docs.
+        // Create high-resolution waitable timer (Windows 10 build 1803+)
+        // Provides sub-millisecond precision without raising global system timer resolution or spinning
         IntPtr handle = CreateWaitableTimerExW(
             IntPtr.Zero,
             null,
-            0,
+            CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
             TIMER_ALL_ACCESS);
+
+        if (handle == IntPtr.Zero)
+        {
+            handle = CreateWaitableTimerExW(
+                IntPtr.Zero,
+                null,
+                0,
+                TIMER_ALL_ACCESS);
+        }
 
         _threadTimer = handle;
         _timerCreated = true;

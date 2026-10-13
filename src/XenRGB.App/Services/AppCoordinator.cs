@@ -91,6 +91,9 @@ public sealed class AppCoordinator : IDisposable
         await ConfigService.LoadAsync();
         var profile = ConfigService.ActiveProfile;
 
+        // Apply processor affinity: route process to E-cores if enabled and available
+        XenRGB.Core.Engine.PowerEfficiencyHelper.AssignToEfficiencyCores(ConfigService.Settings.PreferEfficiencyCores);
+
         // Sync automation config
         Automation.Config = profile.Automation;
 
@@ -123,7 +126,9 @@ public sealed class AppCoordinator : IDisposable
         }
 
         Engine.MasterBrightness = profile.MasterBrightness;
-        Engine.TargetFps = Math.Clamp(ConfigService.Settings.TargetFps, 10, 15);
+        int targetFps = ConfigService.Settings.TargetFps;
+        if (targetFps < 15) targetFps = 30;
+        Engine.TargetFps = Math.Clamp(targetFps, 15, 60);
 
         // 5. Initialize real hardware providers (MockProvider is excluded from production startup)
         // WireProvider(OpenRgbProvider);
@@ -270,7 +275,9 @@ public sealed class AppCoordinator : IDisposable
 
                     // Ensure device has a default canvas placement if not already present
                     var currentPlacement = Canvas.GetPlacement(e.Device.Id);
-                    if (currentPlacement == null || (e.Device.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f))
+                    if (currentPlacement == null ||
+                        (e.Device.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f) ||
+                        (e.Device.DeviceType == RgbDeviceType.Motherboard && currentPlacement.Height < 0.45f))
                     {
                         var defaultPlacement = CreateDefaultPlacement(e.Device);
                         Canvas.AddOrUpdatePlacement(defaultPlacement);
@@ -295,10 +302,10 @@ public sealed class AppCoordinator : IDisposable
     {
         return device.DeviceType switch
         {
-            RgbDeviceType.Keyboard => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.65f, 0.45f, 0.22f),
+            RgbDeviceType.Keyboard => new CanvasDevicePlacement(device.Id, device.Name, 0.44f, 0.68f, 0.50f, 0.24f),
             RgbDeviceType.LedStrip => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.92f, 0.90f, 0.05f),
-            RgbDeviceType.Motherboard => new CanvasDevicePlacement(device.Id, device.Name, 0.78f, 0.32f, 0.35f, 0.35f),
-            RgbDeviceType.Mouse => new CanvasDevicePlacement(device.Id, device.Name, 0.80f, 0.65f, 0.12f, 0.15f),
+            RgbDeviceType.Motherboard => new CanvasDevicePlacement(device.Id, device.Name, 0.80f, 0.48f, 0.18f, 0.60f),
+            RgbDeviceType.Mouse => new CanvasDevicePlacement(device.Id, device.Name, 0.72f, 0.70f, 0.10f, 0.16f),
             RgbDeviceType.Lightbar => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.10f, 0.60f, 0.06f),
             _ => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.5f, 0.25f, 0.15f)
         };

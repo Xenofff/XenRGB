@@ -218,8 +218,8 @@ public class NativeJsDevice : IRgbDevice
                 string ledName = i < names.Count ? names[i] : $"Onboard LED {i + 1}";
                 int px = i < positions.Count ? positions[i].x : i;
                 int py = i < positions.Count ? positions[i].y : 0;
-                float normX = 0.1f + (float)i * 0.04f;
-                float normY = 0.5f;
+                float normX = 0.12f;
+                float normY = 0.16f + ((float)i / Math.Max(totalLeds - 1, 1)) * 0.45f;
 
                 coords.Add(new LedCoordinate(i, normX, normY, ledName));
                 mappings.Add((px, py, ledName, i));
@@ -227,73 +227,48 @@ public class NativeJsDevice : IRgbDevice
 
             int currIdx = coords.Count;
 
-            // ARGB Header 1 (e.g. Cooler / Fan Hub on JRainbow1) - 60 LEDs
-            // Arranged as circular fan rings so individual LEDs around the fan circumference
-            // receive distinct 2D spatial colors, rather than being compressed into a single line.
-            const int ledsPerFan = 12;
+            // ARGB Header 1 (e.g. 3 Case / Radiator Fans on JRainbow1) - 60 LEDs (20 per fan)
+            // Arranged as clean circular fan rings stacked vertically
+            const int ledsPerFan = 20;
             for (int k = 0; k < 60; k++)
             {
-                int fanIdx = k / ledsPerFan;
+                int fanIdx = Math.Min(k / ledsPerFan, 2);
                 int ledInFan = k % ledsPerFan;
                 float angle = (float)(ledInFan * 2.0 * Math.PI / ledsPerFan - Math.PI / 2.0);
 
-                float centerX = fanIdx switch
-                {
-                    0 => 0.45f,
-                    1 => 0.80f,
-                    2 => 0.20f,
-                    3 => 0.50f,
-                    _ => 0.80f
-                };
-                float centerY = fanIdx switch
-                {
-                    0 => 0.40f,
-                    1 => 0.40f,
-                    2 => 0.75f,
-                    3 => 0.75f,
-                    _ => 0.75f
-                };
-                float radius = fanIdx == 0 ? 0.26f : 0.18f;
+                float centerX = 0.58f;
+                float centerY = 0.20f + fanIdx * 0.30f;
+                float radiusX = 0.28f;
+                float radiusY = 0.10f;
 
-                float normX = Math.Clamp(centerX + radius * MathF.Cos(angle), 0.02f, 0.98f);
-                float normY = Math.Clamp(centerY + radius * MathF.Sin(angle), 0.02f, 0.98f);
+                float normX = Math.Clamp(centerX + radiusX * MathF.Cos(angle), 0.02f, 0.98f);
+                float normY = Math.Clamp(centerY + radiusY * MathF.Sin(angle), 0.02f, 0.98f);
 
                 coords.Add(new LedCoordinate(currIdx, normX, normY, $"ARGB 1 (Fan {fanIdx + 1}) - LED {ledInFan + 1}"));
                 currIdx++;
             }
 
-            // ARGB Header 2 (e.g. JRainbow2) - 60 LEDs
+            // ARGB Header 2 (e.g. Inner Hub / Blades / AIO pump on JRainbow2) - 60 LEDs (20 per fan)
             for (int k = 0; k < 60; k++)
             {
-                int fanIdx = k / ledsPerFan;
+                int fanIdx = Math.Min(k / ledsPerFan, 2);
                 int ledInFan = k % ledsPerFan;
                 float angle = (float)(ledInFan * 2.0 * Math.PI / ledsPerFan - Math.PI / 2.0);
 
-                float centerX = fanIdx switch
-                {
-                    0 => 0.55f,
-                    1 => 0.25f,
-                    2 => 0.85f,
-                    _ => 0.55f
-                };
-                float centerY = fanIdx switch
-                {
-                    0 => 0.75f,
-                    1 => 0.75f,
-                    2 => 0.75f,
-                    _ => 0.75f
-                };
-                float radius = 0.18f;
+                float centerX = 0.58f;
+                float centerY = 0.20f + fanIdx * 0.30f;
+                float radiusX = 0.14f;
+                float radiusY = 0.05f;
 
-                float normX = Math.Clamp(centerX + radius * MathF.Cos(angle), 0.02f, 0.98f);
-                float normY = Math.Clamp(centerY + radius * MathF.Sin(angle), 0.02f, 0.98f);
+                float normX = Math.Clamp(centerX + radiusX * MathF.Cos(angle), 0.02f, 0.98f);
+                float normY = Math.Clamp(centerY + radiusY * MathF.Sin(angle), 0.02f, 0.98f);
 
-                coords.Add(new LedCoordinate(currIdx, normX, normY, $"ARGB 2 (Fan {fanIdx + 1}) - LED {ledInFan + 1}"));
+                coords.Add(new LedCoordinate(currIdx, normX, normY, $"ARGB 2 (Fan {fanIdx + 1}) - Hub {ledInFan + 1}"));
                 currIdx++;
             }
 
             // 12V RGB Header
-            coords.Add(new LedCoordinate(currIdx, 0.1f, 0.8f, "12V RGB Header"));
+            coords.Add(new LedCoordinate(currIdx, 0.12f, 0.80f, "12V RGB Header"));
             currIdx++;
 
             totalLeds = currIdx;

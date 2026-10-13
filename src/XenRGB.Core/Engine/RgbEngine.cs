@@ -73,13 +73,11 @@ public sealed class RgbEngine : IDisposable
         if (_renderThread != null)
             return;
 
-        PowerEfficiencyHelper.EnableEcoQoS();
-
         _renderThread = new Thread(RenderLoop)
         {
             Name = "XenRGB.EngineLoop",
             IsBackground = true,
-            Priority = ThreadPriority.Lowest
+            Priority = ThreadPriority.AboveNormal
         };
         _renderThread.Start();
     }
@@ -209,21 +207,17 @@ public sealed class RgbEngine : IDisposable
                 fpsSw.Restart();
             }
 
-            // Frame rate limit — use WaitableTimerEx with tolerance so the OS
-            // does NOT raise the global timer resolution to ~1 ms.
-            // Thread.Sleep() would prevent CPU C-state transitions (C3/C6+),
-            // keeping the CPU frequency at turbo levels (2.4–3.5 GHz) even at 0% load.
-            // Tolerance = half the frame interval: at 15 FPS (66 ms/frame) we use 32 ms.
-            // This allows the OS to batch this timer with other activity and keep the CPU
-            // in C6 for longer stretches, reducing power from 16-20W to 6-8W target.
+            // Frame rate limit — use WaitableTimer without coalescing tolerance (toleranceMs: 0)
+            // so Windows timer scheduler does not arbitrarily delay or batch wakeups when a heavy
+            // 3D game is consuming system resources. The WaitableTimer handle still allows CPU cores
+            // to rest in low-power C-states (C6/C7) without forcing timeBeginPeriod(1).
             long targetDelayMs = 1000L / _targetFps;
             long elapsedFrameMs = (long)((sw.Elapsed.TotalSeconds - currentSeconds) * 1000.0);
             long sleepTime = targetDelayMs - elapsedFrameMs;
 
-            if (sleepTime > 2)
+            if (sleepTime > 1)
             {
-                uint toleranceMs = (uint)Math.Min(sleepTime / 2, 32);
-                WaitableTimer.SleepWithTolerance(sleepTime, toleranceMs);
+                WaitableTimer.SleepWithTolerance(sleepTime, toleranceMs: 0);
             }
         }
     }

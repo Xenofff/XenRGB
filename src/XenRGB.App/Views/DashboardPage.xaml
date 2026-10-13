@@ -62,21 +62,14 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <!-- Left: Effect Selector Chips -->
-                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <TextBlock Text="SELECT EFFECT:"
+                        <!-- Left: Section Title / Status -->
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE81E;" FontSize="13" Foreground="#00F59B" />
+                            <TextBlock Text="SPATIAL DESKTOP CANVAS"
                                        FontSize="11"
                                        FontWeight="Bold"
-                                       Foreground="#6C7A9C"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,4,0" />
-                            
-                            <StackPanel x:Name="EffectChipsPanel"
-                                        Orientation="Horizontal"
-                                        Spacing="8"
-                                        VerticalAlignment="Center">
-                                <!-- Dynamically populated effect chips -->
-                            </StackPanel>
+                                       Foreground="#8896B3"
+                                       VerticalAlignment="Center" />
                         </StackPanel>
 
                         <!-- Right: Performance Metrics & Setup Buttons -->
@@ -121,9 +114,6 @@
                         <Grid>
                             <!-- Grid Lines Background -->
                             <Canvas x:Name="GridCanvas" IsHitTestVisible="False" />
-
-                            <!-- Ambient Desk Strip across top -->
-                            <Canvas x:Name="AmbientStripCanvas" IsHitTestVisible="False" />
 
                             <!-- Interactive Device Canvas Surface -->
                             <Canvas x:Name="SpatialSurface"

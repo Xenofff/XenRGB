@@ -63,6 +63,18 @@
                             <ComboBoxItem x:Uid="Fps60" Content="60 FPS (Maximum Smoothness)" />
                         </ComboBox>
                     </Grid>
+
+                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4" />
+
+                    <Grid>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Efficiency Cores (E-Cores)" FontWeight="Medium" />
+                            <TextBlock x:Name="ECoresDescription"
+                                       Text="Restricts XenRGB to Intel E-cores, keeping P-cores 100% free for games and heavy workloads."
+                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ECoresToggle" HorizontalAlignment="Right" Toggled="ECoresToggle_Toggled" />
+                    </Grid>
                 </StackPanel>
             </Border>
 
