@@ -36,9 +36,10 @@ public sealed class RainbowEffect : EffectBase
     {
         float speed = GetFloat("speed", 1.0f);
 
-        // Smooth spatial wave along 45-degree angle across canvas
-        float spatialProgress = position.X * 0.8f + position.Y * 0.5f;
-        float timeOffset = (float)time * speed * 0.25f;
+        // High-definition spatial wave across canvas
+        // Scaled to provide rich color separation both across whole setup and around individual fan rings
+        float spatialProgress = position.X * 1.8f + position.Y * 1.2f;
+        float timeOffset = (float)time * speed * 0.35f;
 
         float hue = ((spatialProgress - timeOffset) % 1.0f + 1.0f) % 1.0f * 360f;
         return RgbColor.FromHsv(hue, 1.0f, 1.0f);

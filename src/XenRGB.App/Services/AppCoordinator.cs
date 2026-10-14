@@ -243,7 +243,9 @@ public sealed class AppCoordinator : IDisposable
                     AllDevices.Add(dev);
                     Engine.RegisterDevice(dev);
                     var currentPlacement = Canvas.GetPlacement(dev.Id);
-                    if (currentPlacement == null || (dev.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f))
+                    if (currentPlacement == null ||
+                        (dev.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f) ||
+                        (dev.DeviceType == RgbDeviceType.Motherboard && (currentPlacement.Width < 0.30f || currentPlacement.Height < 0.45f)))
                     {
                         Canvas.AddOrUpdatePlacement(CreateDefaultPlacement(dev));
                     }
@@ -251,7 +253,9 @@ public sealed class AppCoordinator : IDisposable
                 else
                 {
                     var currentPlacement = Canvas.GetPlacement(dev.Id);
-                    if (currentPlacement == null || (dev.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f))
+                    if (currentPlacement == null ||
+                        (dev.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f) ||
+                        (dev.DeviceType == RgbDeviceType.Motherboard && (currentPlacement.Width < 0.30f || currentPlacement.Height < 0.45f)))
                     {
                         Canvas.AddOrUpdatePlacement(CreateDefaultPlacement(dev));
                     }
@@ -277,7 +281,7 @@ public sealed class AppCoordinator : IDisposable
                     var currentPlacement = Canvas.GetPlacement(e.Device.Id);
                     if (currentPlacement == null ||
                         (e.Device.DeviceType == RgbDeviceType.Keyboard && currentPlacement.Width < 0.3f) ||
-                        (e.Device.DeviceType == RgbDeviceType.Motherboard && currentPlacement.Height < 0.45f))
+                        (e.Device.DeviceType == RgbDeviceType.Motherboard && (currentPlacement.Width < 0.30f || currentPlacement.Height < 0.45f)))
                     {
                         var defaultPlacement = CreateDefaultPlacement(e.Device);
                         Canvas.AddOrUpdatePlacement(defaultPlacement);
@@ -304,7 +308,7 @@ public sealed class AppCoordinator : IDisposable
         {
             RgbDeviceType.Keyboard => new CanvasDevicePlacement(device.Id, device.Name, 0.44f, 0.68f, 0.50f, 0.24f),
             RgbDeviceType.LedStrip => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.92f, 0.90f, 0.05f),
-            RgbDeviceType.Motherboard => new CanvasDevicePlacement(device.Id, device.Name, 0.80f, 0.48f, 0.18f, 0.60f),
+            RgbDeviceType.Motherboard => new CanvasDevicePlacement(device.Id, device.Name, 0.78f, 0.48f, 0.35f, 0.65f),
             RgbDeviceType.Mouse => new CanvasDevicePlacement(device.Id, device.Name, 0.72f, 0.70f, 0.10f, 0.16f),
             RgbDeviceType.Lightbar => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.10f, 0.60f, 0.06f),
             _ => new CanvasDevicePlacement(device.Id, device.Name, 0.5f, 0.5f, 0.25f, 0.15f)

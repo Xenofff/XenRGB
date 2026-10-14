@@ -81,7 +81,7 @@ public class NativeJsProvider : IDeviceProvider
                 engine.SetValue("forcedColor", "");
                 engine.SetValue("advancedMode", false);
                 engine.SetValue("shutdownColor", "#000000");
-                engine.Execute("var systeminfo = { GetBiosInfo: function() { return { version: '1.0' }; }, GetMotherboardInfo: function() { return { model: 'Generic Motherboard', manufacturer: 'Generic' }; }, GetMotherboardName: function() { return 'Generic Motherboard'; } };");
+                engine.Execute("var systeminfo = { GetBiosInfo: function() { return { version: '1.A0' }; }, GetMotherboardInfo: function() { return { model: 'PRO Z690-A WIFI DDR4(MS-7D25)', manufacturer: 'Micro-Star International Co., Ltd.' }; }, GetMotherboardName: function() { return 'PRO Z690-A WIFI DDR4(MS-7D25)'; } };");
                 engine.Execute("var Assert = { fail: function() {}, softIsDefined: function() {} };");
                 engine.Execute("var permissions = { setCallback: function() {}, permissions: function() { return { 'lighting': true }; } };");
                 engine.Execute("var console = { log: function() {}, warn: function() {}, error: function() {}, info: function() {} };");
