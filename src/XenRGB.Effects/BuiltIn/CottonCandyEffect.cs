@@ -21,7 +21,7 @@ public sealed class CottonCandyEffect : EffectBase
         public bool IsColor1;
     }
 
-    private const int MaxBlobs = 40;
+    private const int MaxBlobs = 50;
     private readonly Blob[] _blobs = new Blob[MaxBlobs];
     private uint _rngState = 0xDEADBEEF;
     private float _lastTime;
@@ -143,7 +143,7 @@ public sealed class CottonCandyEffect : EffectBase
         {
             X = x,
             Y = y,
-            Radius = NextFloat() * 25f + 50f, // 50..75px
+            Radius = NextFloat() * 25f + 25f, // 25..50px: allows individual LEDs across a fan ring to sample distinct cloud edges
             IsColor1 = NextInt(3) != 1,
             VX = vx,
             VY = vy
@@ -207,25 +207,22 @@ public sealed class CottonCandyEffect : EffectBase
         float px = position.X * 320f;
         float py = position.Y * 200f;
 
-        RgbColor bg;
-        if (px < 100f && py < 100f)
-        {
-            bg = bg3;
-        }
-        else if (px > 200f && py > 75f)
-        {
-            bg = bg2;
-        }
-        else
-        {
-            bg = bg1;
-        }
+        // Continuous bilinear / radial background blend rather than coarse discrete regions
+        float u = Math.Clamp(position.X, 0f, 1f);
+        float v = Math.Clamp(position.Y, 0f, 1f);
+        float bg3Weight = (1f - u) * (1f - v); // top-left
+        float bg2Weight = u * v;               // bottom-right
+        float bg1Weight = Math.Max(0f, 1f - bg3Weight - bg2Weight);
 
-        const float maxBlobAlpha = 119f / 255f;
+        float bgR = (bg3.R * bg3Weight + bg2.R * bg2Weight + bg1.R * bg1Weight);
+        float bgG = (bg3.G * bg3Weight + bg2.G * bg2Weight + bg1.G * bg1Weight);
+        float bgB = (bg3.B * bg3Weight + bg2.B * bg2Weight + bg1.B * bg1Weight);
 
-        float rOut = bg.R / 255f;
-        float gOut = bg.G / 255f;
-        float bOut = bg.B / 255f;
+        const float maxBlobAlpha = 140f / 255f;
+
+        float rOut = bgR / 255f;
+        float gOut = bgG / 255f;
+        float bOut = bgB / 255f;
 
         for (int i = 0; i < MaxBlobs; i++)
         {
