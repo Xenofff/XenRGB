@@ -1,0 +1,55 @@
+# XenRGB Project Rules & Architecture Guidelines
+
+## Project Overview
+XenRGB is a high-performance Windows RGB lighting control suite designed as a lightweight, fast, and unified alternative to bloated vendor software (SignalRGB, iCUE, Synapse, Mystic Light).
+
+### Core Architecture
+- **XenRGB.SDK**: Foundational contracts, math primitives (`Point2D`, `RgbColor`, `Hsv`), and effect base classes. Zero external UI dependencies.
+- **XenRGB.Core**: Spatial 2D canvas (`SpatialCanvas`, `CanvasDevicePlacement`), rendering engine (`RgbEngine`), high-frequency frame loop, throttling, and configuration management.
+- **XenRGB.Effects**: Built-in effects (`RainbowEffect`, `CottonCandyEffect`, `BiohazardEffect`, `CyberpunkNeonEffect`, `PlainColorEffect`) and runtime dynamic effects loader.
+- **XenRGB.Devices**: Hardware abstraction layer supporting:
+  - OpenRGB network protocol (`OpenRgbClient`, `OpenRgbDevice`).
+  - WLED network devices via UDP/HTTP.
+  - Native JS plugins (`NativeJsDevice`, `NativeJsProvider`, `DeviceContext`) powered by Jint for executing original SignalRGB JavaScript plugins directly over raw Windows HID without NodeJS or Electron.
+- **XenRGB.App**: WinUI 3 modern desktop interface.
+
+---
+
+## Hardware & Motherboard Guidelines
+
+### MSI Motherboard & Controller (185-Byte Mystic Light)
+1. **Controller ID**:
+   - `VID_1462` (Micro-Star International Co., Ltd.) / `PID_7D25` (e.g. `PRO Z690-A WIFI DDR4(MS-7D25)`).
+2. **WMI & System Info Detection**:
+   - JavaScript plugins expect real BIOS and Motherboard models via `systeminfo.GetMotherboardInfo()` and `systeminfo.GetBiosInfo()`. Returning `"Generic Motherboard"` disables per-LED addressability (`perLED = false`). Always supply valid model strings.
+3. **Packet Transmission Modes**:
+   - The MSI controller uses command `0x52` for initialization and `0x53` for runtime lighting updates.
+   - Sub-command `0x06` updates onboard LEDs and unified zones.
+   - True individual per-LED control on ARGB headers (JRainbow1, JRainbow2) operates via report length 725.
+4. **Case Fan Hub Wiring**:
+   - Case hubs (e.g. Zalman Z9 Iceberg 6-port ARGB hub) wire all fans in **parallel**.
+   - Each stock fan contains 8 ARGB LEDs.
+   - When mapping `JRainbow1`, arrange the first 8 LEDs (`LED 0..7`) in an even circular ring (45° per LED, clockwise). All 6 fans replicate these 8 LEDs concurrently. Remaining buffer slots should be padded at center coordinates to avoid canvas distortion.
+
+---
+
+## Spatial Canvas & Effect Rules
+1. **Normalized 2D Coordinate Space**:
+   - Canvas coordinates range from `(0.0, 0.0)` (top-left) to `(1.0, 1.0)` (bottom-right).
+   - Local device coordinates `(LocalX, LocalY)` are transformed via `CanvasDevicePlacement.TransformLocalToCanvas(...)`.
+2. **Motherboard Canvas Placement**:
+   - Default dimensions for Motherboard should be around `Width = 0.35f`, `Height = 0.65f` to ensure circular fan rings have sufficient spatial spread across canvas effects.
+3. **Spectral Gradients (Rainbow & Spatial Effects)**:
+   - When designing spatial waves, ensure the frequency scale across `(X, Y)` is adequately separated (e.g. `1.8f * X + 1.2f * Y`) so that both small devices (fan rings) and wide devices (keyboards) receive distinct, non-uniform hues around their geometry.
+   - Avoid exact integer multiple steps between opposite ends of circular devices.
+
+---
+
+## Coding Standards & Build Conventions
+1. **Framework & Language**: .NET 9.0, C# 13, nullability enabled.
+2. **Performance**:
+   - Allocate zero heap memory per rendered frame in tight loops. Use `ReadOnlyMemory<RgbColor>` and preallocated reusable buffers.
+   - Keep Jint JS evaluation locks minimal and non-blocking to the render thread.
+3. **Testing**:
+   - Always verify that all tests pass (`dotnet test`) before committing changes.
+   - Ensure `NativeJsDevice` and `SpatialEffectTests` remain green.
