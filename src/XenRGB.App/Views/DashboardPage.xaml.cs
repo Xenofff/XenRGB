@@ -241,80 +241,114 @@ public sealed partial class DashboardPage : Page
                 _activeLedBrushes.Add((brush, led.Index, device.Id));
             }
         }
-        else if (isMotherboard && device.LedCoordinates.Count >= 16)
+        else if (isMotherboard)
         {
-            // Motherboard ARGB Fans: 3 vertical fans (Fan 0, 1, 2)
-            double innerW = w - 16;
-            double innerH = h - 16;
-            double fanCenterX = 0.58 * innerW + 8;
-            double rOuterX = 0.28 * innerW;
-            double rOuterY = 0.10 * innerH;
+            // Case Fans: 3 perfectly round circular fans vertically stacked (Fan 0: Top, Fan 1: Middle, Fan 2: Bottom)
+            double innerW = Math.Max(20, w - 16);
+            double innerH = Math.Max(20, h - 16);
 
-            // Motherboard I/O shield armor container on the left
-            var ioArmor = new Border
-            {
-                Width = Math.Max(18, 0.22 * innerW),
-                Height = 0.70 * innerH,
-                CornerRadius = new CornerRadius(6),
-                Background = new SolidColorBrush(Color.FromArgb(50, 12, 16, 26)),
-                BorderBrush = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
-                BorderThickness = new Thickness(0.5)
-            };
-            Canvas.SetLeft(ioArmor, 8 + 0.03 * innerW);
-            Canvas.SetTop(ioArmor, 8 + 0.12 * innerH);
-            canvas.Children.Add(ioArmor);
+            // Compute diameter that fits both horizontally and vertically with spacing
+            double spacingY = 8.0;
+            double fanDiameter = Math.Min(innerW - 12, (innerH - spacingY * 2) / 3.0);
+            if (fanDiameter < 30) fanDiameter = 30;
 
+            double radius = fanDiameter / 2.0;
+            double centerX = w / 2.0;
+            double totalFansH = 3.0 * fanDiameter + 2.0 * spacingY;
+            double startY = (h - totalFansH) / 2.0 + radius;
+
+            // Draw 3 clean, perfectly round circular fans
             for (int f = 0; f < 3; f++)
             {
-                double fanCenterY = (0.20 + f * 0.30) * innerH + 8;
+                double centerY = startY + f * (fanDiameter + spacingY);
 
-                // Outer fan shroud ring
+                // 1. Outer circular chassis frame (perfect circle: Width == Height)
                 var fanRing = new Ellipse
                 {
-                    Width = rOuterX * 2,
-                    Height = rOuterY * 2,
-                    Fill = new SolidColorBrush(Color.FromArgb(60, 10, 14, 22)),
-                    Stroke = new SolidColorBrush(Color.FromArgb(90, 0, 240, 255)),
-                    StrokeThickness = 1
+                    Width = fanDiameter,
+                    Height = fanDiameter,
+                    Fill = new SolidColorBrush(Color.FromArgb(45, 10, 15, 26)),
+                    Stroke = new SolidColorBrush(Color.FromArgb(80, 0, 240, 255)),
+                    StrokeThickness = 1.2
                 };
-                Canvas.SetLeft(fanRing, fanCenterX - rOuterX);
-                Canvas.SetTop(fanRing, fanCenterY - rOuterY);
+                Canvas.SetLeft(fanRing, centerX - radius);
+                Canvas.SetTop(fanRing, centerY - radius);
                 canvas.Children.Add(fanRing);
 
-                // Inner hub ring
-                double rInnerX = 0.14 * innerW;
-                double rInnerY = 0.05 * innerH;
-                var innerHub = new Ellipse
+                // 2. Aerodynamic blade track circle
+                double rBlade = radius * 0.74;
+                var bladeRing = new Ellipse
                 {
-                    Width = rInnerX * 2,
-                    Height = rInnerY * 2,
-                    Fill = new SolidColorBrush(Color.FromArgb(100, 8, 10, 16)),
-                    Stroke = new SolidColorBrush(Color.FromArgb(50, 255, 255, 255)),
+                    Width = rBlade * 2,
+                    Height = rBlade * 2,
+                    Fill = new SolidColorBrush(Color.FromArgb(15, 0, 240, 255)),
+                    Stroke = new SolidColorBrush(Color.FromArgb(35, 255, 255, 255)),
                     StrokeThickness = 0.5
                 };
-                Canvas.SetLeft(innerHub, fanCenterX - rInnerX);
-                Canvas.SetTop(innerHub, fanCenterY - rInnerY);
-                canvas.Children.Add(innerHub);
-            }
+                Canvas.SetLeft(bladeRing, centerX - rBlade);
+                Canvas.SetTop(bladeRing, centerY - rBlade);
+                canvas.Children.Add(bladeRing);
 
-            // Individual LED dots around fans and onboard armor
-            foreach (var led in device.LedCoordinates)
-            {
-                double lx = led.LocalX * innerW + 8;
-                double ly = led.LocalY * innerH + 8;
-
-                var brush = new SolidColorBrush(Color.FromArgb(255, 30, 20, 45));
-                var dot = new Ellipse
+                // 3. Center motor hub circle
+                double rHub = radius * 0.35;
+                var hub = new Ellipse
                 {
-                    Width = 6.5,
-                    Height = 6.5,
-                    Fill = brush
+                    Width = rHub * 2,
+                    Height = rHub * 2,
+                    Fill = new SolidColorBrush(Color.FromArgb(160, 7, 10, 18)),
+                    Stroke = new SolidColorBrush(Color.FromArgb(70, 255, 255, 255)),
+                    StrokeThickness = 0.8
                 };
-                Canvas.SetLeft(dot, lx - 3.25);
-                Canvas.SetTop(dot, ly - 3.25);
-                canvas.Children.Add(dot);
+                Canvas.SetLeft(hub, centerX - rHub);
+                Canvas.SetTop(hub, centerY - rHub);
+                canvas.Children.Add(hub);
 
-                _activeLedBrushes.Add((brush, led.Index, device.Id));
+                // Fan number badge inside hub
+                var fanNum = new TextBlock
+                {
+                    Text = (f + 1).ToString(),
+                    FontSize = Math.Max(9, Math.Min(12, rHub * 0.9)),
+                    FontWeight = FontWeights.Bold,
+                    Foreground = new SolidColorBrush(Color.FromArgb(110, 255, 255, 255)),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                Canvas.SetLeft(fanNum, centerX - 4);
+                Canvas.SetTop(fanNum, centerY - 7);
+                canvas.Children.Add(fanNum);
+
+                // 4. Circular LED ring on this fan
+                int ledsPerFan = 20;
+                int startLedIdx = 8 + f * ledsPerFan;
+                if (startLedIdx + ledsPerFan > device.LedCoordinates.Count)
+                {
+                    ledsPerFan = Math.Max(1, Math.Min(20, device.LedCoordinates.Count / 3));
+                    startLedIdx = f * ledsPerFan;
+                }
+
+                double rDot = radius * 0.86;
+                for (int k = 0; k < ledsPerFan; k++)
+                {
+                    int actualLedIdx = startLedIdx + k;
+                    if (actualLedIdx >= device.LedCoordinates.Count) break;
+
+                    double angle = (k * 2.0 * Math.PI / ledsPerFan) - (Math.PI / 2.0);
+                    double dotX = centerX + rDot * Math.Cos(angle);
+                    double dotY = centerY + rDot * Math.Sin(angle);
+
+                    var brush = new SolidColorBrush(Color.FromArgb(255, 30, 20, 45));
+                    var dot = new Ellipse
+                    {
+                        Width = 6.5,
+                        Height = 6.5,
+                        Fill = brush
+                    };
+                    Canvas.SetLeft(dot, dotX - 3.25);
+                    Canvas.SetTop(dot, dotY - 3.25);
+                    canvas.Children.Add(dot);
+
+                    _activeLedBrushes.Add((brush, actualLedIdx, device.Id));
+                }
             }
         }
         else
@@ -346,9 +380,6 @@ public sealed partial class DashboardPage : Page
         try
         {
             if (!_coord.Engine.IsLightingEnabled || Visibility != Visibility.Visible) return;
-
-            // Live FPS metric
-            FpsMetricText.Text = $"{_coord.Engine.CurrentFps:F1}";
 
             // 1. Update physical device LED colors
             foreach (var dev in _coord.AllDevices)

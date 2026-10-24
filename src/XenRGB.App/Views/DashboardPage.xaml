@@ -72,36 +72,10 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
 
-                        <!-- Right: Performance Metrics & Setup Buttons -->
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <Button Content="Reset Setup" Click="ResetLayout_Click" Style="{ThemeResource SubtleButtonStyle}" FontSize="12" Padding="8,4" />
-                            <Button Content="Save Setup" Click="SaveLayout_Click" Style="{ThemeResource DefaultButtonStyle}" FontSize="12" Padding="8,4" />
-
-                            <Border Width="1" Height="22" Background="#1B2236" Margin="4,0" />
-
-                            <!-- FPS Badge -->
-                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
-                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                    <TextBlock Text="FPS" FontSize="11" Foreground="#5A6682" />
-                                    <TextBlock x:Name="FpsMetricText" Text="60.0" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" FontFamily="Consolas" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- CPU Badge -->
-                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
-                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                    <TextBlock Text="CPU" FontSize="11" Foreground="#5A6682" />
-                                    <TextBlock Text="6.4 W" FontSize="11" FontWeight="Bold" Foreground="#00F59B" FontFamily="Consolas" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Pacing Badge -->
-                            <Border Background="#07090F" BorderBrush="#181F30" BorderThickness="1" CornerRadius="12" Padding="10,4">
-                                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                                    <TextBlock Text="Pacing" FontSize="11" Foreground="#5A6682" />
-                                    <TextBlock Text="WaitableTimer" FontSize="11" FontWeight="Bold" Foreground="#FFFFFF" FontFamily="Consolas" />
-                                </StackPanel>
-                            </Border>
+                        <!-- Right: Actions (Reset Setup, Save Setup) -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button Content="Reset Setup" Click="ResetLayout_Click" FontSize="12" Padding="12,5" CornerRadius="8" Background="#0C101A" BorderBrush="#1C2438" BorderThickness="1" />
+                            <Button Content="Save Setup" Click="SaveLayout_Click" Style="{ThemeResource AccentButtonStyle}" FontSize="12" Padding="14,5" CornerRadius="8" />
                         </StackPanel>
                     </Grid>
 
