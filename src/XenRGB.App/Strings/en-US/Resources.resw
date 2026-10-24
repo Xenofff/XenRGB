@@ -100,6 +100,8 @@
   <data name="SelectEffectDescriptionPlaceholder.Text" xml:space="preserve"><value>Activate an effect to configure its parameters.</value></data>
   <data name="EffectParametersTitle.Text" xml:space="preserve"><value>Parameters</value></data>
   <data name="ActivateEffectButton.Content" xml:space="preserve"><value>Activate</value></data>
+  <data name="SaveEffectParametersButton.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="ResetEffectParametersButton.Content" xml:space="preserve"><value>Reset</value></data>
   <data name="StartupTitle_Starting" xml:space="preserve"><value>Starting OpenRGB...</value></data>
   <data name="StartupTitle_Connecting" xml:space="preserve"><value>Connecting to OpenRGB...</value></data>
   <data name="StartupTitle_Discovering" xml:space="preserve"><value>Discovering RGB devices...</value></data>

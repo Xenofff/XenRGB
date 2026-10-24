@@ -11,8 +11,13 @@ public sealed class WindowsMonitorStateProvider : IMonitorStateProvider
     public bool IsMonitorOn { get; private set; } = true;
     public event EventHandler<bool>? MonitorStateChanged;
 
-    private static readonly Guid GUID_CONSOLE_DISPLAY_STATE = new("6fe69556-704a-47a0-8f24-c1019f6160c4");
-    private IntPtr _hPowerNotify = IntPtr.Zero;
+    // Modern Windows display state GUID
+    private static readonly Guid GUID_CONSOLE_DISPLAY_STATE = new("6fe69556-704a-47a0-8f24-c28d936fda47");
+    // Legacy display power GUID fallback
+    private static readonly Guid GUID_MONITOR_POWER_ON = new("02731015-4510-4526-99e6-e5a17ebd1aea");
+
+    private IntPtr _hPowerNotifyConsole = IntPtr.Zero;
+    private IntPtr _hPowerNotifyMonitor = IntPtr.Zero;
 
     public WindowsMonitorStateProvider()
     {
@@ -25,13 +30,21 @@ public sealed class WindowsMonitorStateProvider : IMonitorStateProvider
     /// </summary>
     public void HookWindowHandle(IntPtr hwnd)
     {
-        if (hwnd == IntPtr.Zero || _hPowerNotify != IntPtr.Zero)
+        if (hwnd == IntPtr.Zero)
             return;
 
         try
         {
-            var guid = GUID_CONSOLE_DISPLAY_STATE;
-            _hPowerNotify = RegisterPowerSettingNotification(hwnd, ref guid, 0);
+            if (_hPowerNotifyConsole == IntPtr.Zero)
+            {
+                var guidConsole = GUID_CONSOLE_DISPLAY_STATE;
+                _hPowerNotifyConsole = RegisterPowerSettingNotification(hwnd, ref guidConsole, 0);
+            }
+            if (_hPowerNotifyMonitor == IntPtr.Zero)
+            {
+                var guidMonitor = GUID_MONITOR_POWER_ON;
+                _hPowerNotifyMonitor = RegisterPowerSettingNotification(hwnd, ref guidMonitor, 0);
+            }
         }
         catch
         {
@@ -50,7 +63,7 @@ public sealed class WindowsMonitorStateProvider : IMonitorStateProvider
             try
             {
                 var setting = Marshal.PtrToStructure<POWERBROADCAST_SETTING>(lParam);
-                if (setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE && setting.DataLength >= 4)
+                if ((setting.PowerSetting == GUID_CONSOLE_DISPLAY_STATE || setting.PowerSetting == GUID_MONITOR_POWER_ON) && setting.DataLength >= 4)
                 {
                     IntPtr pData = IntPtr.Add(lParam, Marshal.SizeOf<POWERBROADCAST_SETTING>());
                     int state = Marshal.ReadInt32(pData);
@@ -77,10 +90,15 @@ public sealed class WindowsMonitorStateProvider : IMonitorStateProvider
 
     public void Dispose()
     {
-        if (_hPowerNotify != IntPtr.Zero)
+        if (_hPowerNotifyConsole != IntPtr.Zero)
         {
-            UnregisterPowerSettingNotification(_hPowerNotify);
-            _hPowerNotify = IntPtr.Zero;
+            UnregisterPowerSettingNotification(_hPowerNotifyConsole);
+            _hPowerNotifyConsole = IntPtr.Zero;
+        }
+        if (_hPowerNotifyMonitor != IntPtr.Zero)
+        {
+            UnregisterPowerSettingNotification(_hPowerNotifyMonitor);
+            _hPowerNotifyMonitor = IntPtr.Zero;
         }
     }
 

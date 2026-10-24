@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:XenRGB.App"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tb="using:H.NotifyIcon"
     Title="XenRGB"
     mc:Ignorable="d">
     <Window.SystemBackdrop>
@@ -17,6 +18,25 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
+
+        <!-- System Tray Icon -->
+        <tb:TaskbarIcon
+            x:Name="TrayIcon"
+            ToolTipText="XenRGB - RGB Lighting Controller"
+            IconSource="/Assets/AppIcon.ico">
+            <tb:TaskbarIcon.ContextFlyout>
+                <MenuFlyout>
+                    <MenuFlyoutItem x:Name="TrayStatusItem" Text="● Lighting On" IsEnabled="False" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem x:Name="TrayTurnOnItem" Text="Turn On" Click="TrayTurnOn_Click" />
+                    <MenuFlyoutItem x:Name="TrayTurnOffItem" Text="Turn Off" Click="TrayTurnOff_Click" />
+                    <MenuFlyoutItem x:Name="TrayGoodNightItem" Text="Good Night" Click="TrayGoodNight_Click" />
+                    <MenuFlyoutSeparator />
+                    <MenuFlyoutItem Text="Open XenRGB" Click="TrayOpen_Click" />
+                    <MenuFlyoutItem Text="Exit" Click="TrayExit_Click" />
+                </MenuFlyout>
+            </tb:TaskbarIcon.ContextFlyout>
+        </tb:TaskbarIcon>
 
         <TitleBar x:Name="AppTitleBar" Title="XenRGB">
             <TitleBar.IconSource>

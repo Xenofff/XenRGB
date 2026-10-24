@@ -77,7 +77,36 @@ public sealed partial class EffectsPage : Page
             Grid.SetColumn(labelPanel, 0);
             card.Children.Add(labelPanel);
 
-            if (param.Type == EffectParameterType.Float)
+            if (param.Name.Equals("palette", StringComparison.OrdinalIgnoreCase))
+            {
+                var combo = new ComboBox
+                {
+                    Width = 260,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+
+                combo.Items.Add(new ComboBoxItem { Content = "🌈 Полная радуга (Full RGB)", Tag = 0f });
+                combo.Items.Add(new ComboBoxItem { Content = "💜 Фиолетово-розовый (Purple & Pink)", Tag = 1f });
+                combo.Items.Add(new ComboBoxItem { Content = "⚡ Неон & Циан (Neon & Cyan)", Tag = 2f });
+                combo.Items.Add(new ComboBoxItem { Content = "🌅 Закат (Sunset Glow)", Tag = 3f });
+                combo.Items.Add(new ComboBoxItem { Content = "🌊 Глубокий океан (Deep Ocean)", Tag = 4f });
+
+                float currentVal = effect.GetParameter(param.Name) is float pv ? pv : 0f;
+                int selectedIdx = Math.Clamp((int)MathF.Round(currentVal), 0, 4);
+                combo.SelectedIndex = selectedIdx;
+
+                combo.SelectionChanged += (s, e) =>
+                {
+                    if (combo.SelectedItem is ComboBoxItem item && item.Tag is float val)
+                    {
+                        effect.SetParameter(param.Name, val);
+                    }
+                };
+
+                Grid.SetColumn(combo, 1);
+                card.Children.Add(combo);
+            }
+            else if (param.Type == EffectParameterType.Float)
             {
                 var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
                 float min = param.MinValue ?? 0f;
@@ -150,6 +179,24 @@ public sealed partial class EffectsPage : Page
 
             ParametersContainer.Children.Add(card);
         }
+    }
+
+    private async void SaveParametersButton_Click(object sender, RoutedEventArgs e)
+    {
+        await _coord.SaveActiveEffectParametersAsync();
+        if (sender is Button btn)
+        {
+            string origText = btn.Content?.ToString() ?? "Save";
+            btn.Content = "✓ Saved";
+            await System.Threading.Tasks.Task.Delay(1200);
+            btn.Content = origText;
+        }
+    }
+
+    private async void ResetParametersButton_Click(object sender, RoutedEventArgs e)
+    {
+        await _coord.ResetActiveEffectParametersAsync();
+        RefreshUi();
     }
 
     private void ActivateEffect_Click(object sender, RoutedEventArgs e)

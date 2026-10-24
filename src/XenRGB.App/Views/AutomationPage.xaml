@@ -73,7 +73,16 @@
                     <TextBlock Text="Turn off lighting automatically if no mouse or keyboard activity is detected for a period of time, even if monitors remain active."
                                Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
-                    <Grid ColumnSpacing="16" Margin="0,8,0,0">
+                    <Grid>
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Text="Turn off lighting by inactivity timeout" FontWeight="Medium" />
+                            <TextBlock Text="When disabled, lighting will always stay on regardless of mouse or keyboard activity."
+                                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="InactivityTimeoutToggle" HorizontalAlignment="Right" Toggled="InactivityTimeoutToggle_Toggled" />
+                    </Grid>
+
+                    <Grid x:Name="InactivityThresholdRow" ColumnSpacing="16" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="240" />

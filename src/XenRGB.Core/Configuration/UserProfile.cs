@@ -14,6 +14,7 @@ public sealed class UserProfile
     public string SelectedEffectId { get; set; } = "cotton-candy";
     public float MasterBrightness { get; set; } = 1.0f;
     public Dictionary<string, object> EffectParameters { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, Dictionary<string, object>> SavedEffectConfigs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CanvasDevicePlacement> Placements { get; set; } = new();
     public List<DeviceConfig> Devices { get; set; } = new();
     public AutomationConfig Automation { get; set; } = new();

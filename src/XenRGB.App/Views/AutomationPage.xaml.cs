@@ -26,8 +26,12 @@ public sealed partial class AutomationPage : Page
         DelaySlider.Value = cfg.MonitorOffDelaySeconds;
         DelayLabel.Text = $"{cfg.MonitorOffDelaySeconds}s";
 
-        InactivitySlider.Value = cfg.InactivityTimeoutMinutes;
-        InactivityLabel.Text = cfg.InactivityTimeoutMinutes == 0 ? "Disabled" : $"{cfg.InactivityTimeoutMinutes} min";
+        bool inactivityEnabled = cfg.InactivityTimeoutMinutes > 0;
+        InactivityTimeoutToggle.IsOn = inactivityEnabled;
+        InactivitySlider.Value = inactivityEnabled ? cfg.InactivityTimeoutMinutes : 15;
+        InactivityThresholdRow.Opacity = inactivityEnabled ? 1.0 : 0.5;
+        InactivitySlider.IsEnabled = inactivityEnabled;
+        InactivityLabel.Text = !inactivityEnabled ? "Disabled (Always On)" : $"{cfg.InactivityTimeoutMinutes} min";
 
         UpdateGoodNightBadge();
         _isInitializing = false;
@@ -53,15 +57,38 @@ public sealed partial class AutomationPage : Page
         _ = _coord.SaveCurrentProfileAsync();
     }
 
+    private void InactivityTimeoutToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_isInitializing) return;
+
+        bool isEnabled = InactivityTimeoutToggle.IsOn;
+        InactivityThresholdRow.Opacity = isEnabled ? 1.0 : 0.5;
+        InactivitySlider.IsEnabled = isEnabled;
+
+        int mins = isEnabled ? (int)InactivitySlider.Value : 0;
+        if (isEnabled && mins == 0) mins = 15;
+        _coord.Automation.Config.InactivityTimeoutMinutes = mins;
+        InactivityLabel.Text = !isEnabled ? "Disabled (Always On)" : $"{mins} min";
+
+        _ = _coord.SaveCurrentProfileAsync();
+    }
+
     private void InactivitySlider_ValueChanged(object sender, Microsoft.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
         if (_isInitializing) return;
 
-        int mins = (int)InactivitySlider.Value;
-        _coord.Automation.Config.InactivityTimeoutMinutes = mins;
-        InactivityLabel.Text = mins == 0 ? "Disabled" : $"{mins} min";
-
-        _ = _coord.SaveCurrentProfileAsync();
+        if (InactivityTimeoutToggle.IsOn)
+        {
+            int mins = (int)InactivitySlider.Value;
+            if (mins == 0)
+            {
+                InactivityTimeoutToggle.IsOn = false;
+                return;
+            }
+            _coord.Automation.Config.InactivityTimeoutMinutes = mins;
+            InactivityLabel.Text = $"{mins} min";
+            _ = _coord.SaveCurrentProfileAsync();
+        }
     }
 
     private void ToggleGoodNight_Click(object sender, RoutedEventArgs e)

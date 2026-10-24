@@ -100,6 +100,8 @@
   <data name="SelectEffectDescriptionPlaceholder.Text" xml:space="preserve"><value>Активируйте эффект, чтобы настроить его параметры.</value></data>
   <data name="EffectParametersTitle.Text" xml:space="preserve"><value>Параметры</value></data>
   <data name="ActivateEffectButton.Content" xml:space="preserve"><value>Активировать</value></data>
+  <data name="SaveEffectParametersButton.Content" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="ResetEffectParametersButton.Content" xml:space="preserve"><value>Сбросить</value></data>
   <data name="StartupTitle_Starting" xml:space="preserve"><value>Запускаем OpenRGB…</value></data>
   <data name="StartupTitle_Connecting" xml:space="preserve"><value>Подключаемся к OpenRGB…</value></data>
   <data name="StartupTitle_Discovering" xml:space="preserve"><value>Поиск RGB-устройств…</value></data>

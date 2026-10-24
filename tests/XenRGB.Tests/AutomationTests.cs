@@ -119,4 +119,19 @@ public class AutomationTests
         Assert.True(manager.IsLightingActive);
         Assert.False(manager.IsMonitorOff);
     }
+
+    [Fact]
+    public void Inactivity_WhenDisabled_LightingAlwaysStaysOn()
+    {
+        var monitor = new TestMonitorProvider();
+        var inactivity = new TestInactivityProvider { CurrentInactivity = TimeSpan.FromHours(5) };
+        var config = new AutomationConfig
+        {
+            InactivityTimeoutMinutes = 0 // Disabled (always on)
+        };
+        using var manager = new AutomationManager(monitor, inactivity, config);
+
+        Assert.True(manager.IsLightingActive);
+        Assert.False(manager.IsInactive);
+    }
 }

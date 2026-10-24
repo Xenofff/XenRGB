@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -9,10 +10,20 @@ using XenRGB.App.Services;
 
 namespace XenRGB.App;
 
+internal sealed class SimpleCommand(Action execute) : ICommand
+{
+    public event EventHandler? CanExecuteChanged
+    {
+        add { }
+        remove { }
+    }
+    public bool CanExecute(object? parameter) => true;
+    public void Execute(object? parameter) => execute();
+}
+
 public sealed partial class MainWindow : Window
 {
     private readonly AppCoordinator _coord;
-    private SystemTrayService? _tray;
     private IntPtr _hwnd;
     private SUBCLASSPROC? _subclassDelegate;
     private bool _isExiting;
@@ -48,16 +59,15 @@ public sealed partial class MainWindow : Window
         }
         catch { }
 
-        // Setup system tray
-        try
-        {
-            _tray = new SystemTrayService(_hwnd);
-            _tray.OpenRequested += OnTrayOpenRequested;
-            _tray.ExitRequested += OnTrayExitRequested;
-        }
-        catch { }
+        // Wire coordinator state changes to tray menu status
+        _coord.StateChanged += (s, e) => DispatcherQueue.TryEnqueue(UpdateTrayStatus);
 
-        // Subclass window procedure for Win32 tray messages and power broadcasts
+        // Left/double click on tray icon restores window
+        var restoreCommand = new SimpleCommand(RestoreWindow);
+        TrayIcon.LeftClickCommand = restoreCommand;
+        TrayIcon.DoubleClickCommand = restoreCommand;
+
+        // Subclass window procedure for Win32 power broadcasts and window sizing
         try
         {
             _subclassDelegate = new SUBCLASSPROC(WindowSubclassProc);
@@ -82,6 +92,16 @@ public sealed partial class MainWindow : Window
         _ = _coord.InitializeAsync();
     }
 
+    private void UpdateTrayStatus()
+    {
+        bool isLightingOn = _coord.Engine.IsLightingEnabled;
+        string statusText = isLightingOn ? "● Lighting On" : "○ Lighting Off";
+        if (_coord.Automation.IsGoodNightActive) statusText = "☾ Good Night Active";
+
+        TrayStatusItem.Text = statusText;
+        TrayIcon.ToolTipText = $"XenRGB - {statusText.Replace("● ", "").Replace("○ ", "")}";
+    }
+
     private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (_isExiting) return;
@@ -90,42 +110,61 @@ public sealed partial class MainWindow : Window
         {
             args.Cancel = true;
             sender.Hide();
-            _tray?.UpdateTooltip("XenRGB - Running in background");
+            TrayIcon.ToolTipText = "XenRGB - Running in background";
         }
     }
 
-    private void OnTrayOpenRequested()
+    private void RestoreWindow()
     {
-        DispatcherQueue.TryEnqueue(() =>
+        var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
+        var appWindow = AppWindow.GetFromWindowId(windowId);
+        appWindow.Show();
+        if (appWindow.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
         {
-            var windowId = Win32Interop.GetWindowIdFromWindow(_hwnd);
-            var appWindow = AppWindow.GetFromWindowId(windowId);
-            appWindow.Show();
-            SetForegroundWindow(_hwnd);
-        });
+            presenter.Restore();
+        }
+        Activate();
+        SetForegroundWindow(_hwnd);
     }
 
-    private void OnTrayExitRequested()
+    private void TrayOpen_Click(object sender, RoutedEventArgs e)
     {
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            _isExiting = true;
-            _tray?.Dispose();
-            _coord.Dispose();
-            Application.Current.Exit();
-        });
+        RestoreWindow();
+    }
+
+    private void TrayTurnOn_Click(object sender, RoutedEventArgs e)
+    {
+        _coord.Automation.TurnOn();
+        UpdateTrayStatus();
+    }
+
+    private void TrayTurnOff_Click(object sender, RoutedEventArgs e)
+    {
+        _coord.Automation.TurnOff();
+        UpdateTrayStatus();
+    }
+
+    private void TrayGoodNight_Click(object sender, RoutedEventArgs e)
+    {
+        if (_coord.Automation.IsGoodNightActive)
+            _coord.Automation.TurnOn();
+        else
+            _coord.Automation.GoodNight();
+        UpdateTrayStatus();
+    }
+
+    private void TrayExit_Click(object sender, RoutedEventArgs e)
+    {
+        _isExiting = true;
+        TrayIcon?.Dispose();
+        _coord.Dispose();
+        Application.Current.Exit();
     }
 
     private IntPtr WindowSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, UIntPtr uIdSubclass, IntPtr dwRefData)
     {
         const uint WM_POWERBROADCAST = 0x0218;
         const uint WM_GETMINMAXINFO = 0x0024;
-
-        if (uMsg == SystemTrayService.WM_TRAYICON)
-        {
-            _tray?.ProcessWindowMessage((int)uMsg, wParam, lParam);
-            return IntPtr.Zero;
-        }
 
         if (uMsg == WM_GETMINMAXINFO)
         {

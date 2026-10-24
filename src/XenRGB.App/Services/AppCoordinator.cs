@@ -121,7 +121,8 @@ public sealed class AppCoordinator : IDisposable
         var activeEffect = Effects.GetEffect(profile.SelectedEffectId) ?? Effects.AllEffects.FirstOrDefault();
         if (activeEffect != null)
         {
-            activeEffect.Initialize(profile.EffectParameters);
+            var savedParams = GetSavedParametersForEffect(activeEffect.Id);
+            activeEffect.Initialize(savedParams);
             Engine.ActiveEffect = activeEffect;
         }
 
@@ -315,17 +316,82 @@ public sealed class AppCoordinator : IDisposable
         };
     }
 
+    public IReadOnlyDictionary<string, object>? GetSavedParametersForEffect(string effectId)
+    {
+        var profile = ConfigService.ActiveProfile;
+        if (profile.SavedEffectConfigs != null &&
+            profile.SavedEffectConfigs.TryGetValue(effectId, out var saved) &&
+            saved != null && saved.Count > 0)
+        {
+            return saved;
+        }
+
+        if (string.Equals(profile.SelectedEffectId, effectId, StringComparison.OrdinalIgnoreCase) &&
+            profile.EffectParameters != null && profile.EffectParameters.Count > 0)
+        {
+            return profile.EffectParameters;
+        }
+
+        return null;
+    }
+
     public void SelectEffect(string effectId)
     {
         var effect = Effects.GetEffect(effectId);
         if (effect != null)
         {
-            effect.Initialize();
+            var savedParams = GetSavedParametersForEffect(effectId);
+            effect.Initialize(savedParams);
             Engine.ActiveEffect = effect;
             ConfigService.ActiveProfile.SelectedEffectId = effectId;
             StateChanged?.Invoke(this, EventArgs.Empty);
             _ = SaveCurrentProfileAsync();
         }
+    }
+
+    public async Task SaveActiveEffectParametersAsync()
+    {
+        var active = Engine.ActiveEffect;
+        if (active == null) return;
+
+        var profile = ConfigService.ActiveProfile;
+        profile.SavedEffectConfigs ??= new(StringComparer.OrdinalIgnoreCase);
+
+        var currentValues = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        foreach (var param in active.Parameters)
+        {
+            var val = active.GetParameter(param.Name);
+            if (val != null)
+            {
+                currentValues[param.Name] = val;
+            }
+        }
+
+        profile.SavedEffectConfigs[active.Id] = currentValues;
+        profile.EffectParameters = new Dictionary<string, object>(currentValues, StringComparer.OrdinalIgnoreCase);
+
+        await SaveCurrentProfileAsync().ConfigureAwait(false);
+    }
+
+    public async Task ResetActiveEffectParametersAsync()
+    {
+        var active = Engine.ActiveEffect;
+        if (active == null) return;
+
+        var profile = ConfigService.ActiveProfile;
+        if (profile.SavedEffectConfigs != null)
+        {
+            profile.SavedEffectConfigs.Remove(active.Id);
+        }
+
+        active.Initialize(); // Initialize with defaults from parameters/manifest
+
+        if (string.Equals(profile.SelectedEffectId, active.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            profile.EffectParameters.Clear();
+        }
+
+        await SaveCurrentProfileAsync().ConfigureAwait(false);
     }
 
     public async Task SaveCurrentProfileAsync()

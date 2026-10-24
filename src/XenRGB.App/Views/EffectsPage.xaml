@@ -92,16 +92,27 @@
                             VerticalAlignment="Top"
                             Margin="0,0,16,16">
                         <StackPanel Spacing="16">
-                            <StackPanel Spacing="4">
-                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                                    <TextBlock x:Name="ActiveEffectTitle" x:Uid="SelectEffectPlaceholder" Text="Select an effect" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="SemiBold" />
-                                    <Border CornerRadius="4" Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="6,2">
-                                        <TextBlock x:Name="ActiveEffectCategory" Text="Active" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                    </Border>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ActiveEffectTitle" x:Uid="SelectEffectPlaceholder" Text="Select an effect" Style="{ThemeResource SubtitleTextBlockStyle}" FontWeight="SemiBold" />
+                                        <Border CornerRadius="4" Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="6,2">
+                                            <TextBlock x:Name="ActiveEffectCategory" Text="Active" FontSize="11" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ActiveEffectDescription" x:Uid="SelectEffectDescriptionPlaceholder" Text="Activate an effect to configure its parameters."
+                                               Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <TextBlock x:Name="ActiveEffectDescription" x:Uid="SelectEffectDescriptionPlaceholder" Text="Activate an effect to configure its parameters."
-                                           Style="{ThemeResource BodyTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <Button x:Name="ResetParametersButton" x:Uid="ResetEffectParametersButton" Content="Reset" Click="ResetParametersButton_Click" Style="{ThemeResource SubtleButtonStyle}" />
+                                    <Button x:Name="SaveParametersButton" x:Uid="SaveEffectParametersButton" Content="Save" Click="SaveParametersButton_Click" Style="{ThemeResource AccentButtonStyle}" />
+                                </StackPanel>
+                            </Grid>
 
                             <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Margin="0,4" />
 
