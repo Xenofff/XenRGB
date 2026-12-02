@@ -28,12 +28,12 @@
                 <MenuFlyout>
                     <MenuFlyoutItem x:Name="TrayStatusItem" Text="● Lighting On" IsEnabled="False" />
                     <MenuFlyoutSeparator />
-                    <MenuFlyoutItem x:Name="TrayTurnOnItem" Text="Turn On" Click="TrayTurnOn_Click" />
-                    <MenuFlyoutItem x:Name="TrayTurnOffItem" Text="Turn Off" Click="TrayTurnOff_Click" />
-                    <MenuFlyoutItem x:Name="TrayGoodNightItem" Text="Good Night" Click="TrayGoodNight_Click" />
+                    <MenuFlyoutItem x:Name="TrayTurnOnItem" Text="Turn On" />
+                    <MenuFlyoutItem x:Name="TrayTurnOffItem" Text="Turn Off" />
+                    <MenuFlyoutItem x:Name="TrayGoodNightItem" Text="Good Night" />
                     <MenuFlyoutSeparator />
-                    <MenuFlyoutItem Text="Open XenRGB" Click="TrayOpen_Click" />
-                    <MenuFlyoutItem Text="Exit" Click="TrayExit_Click" />
+                    <MenuFlyoutItem x:Name="TrayOpenItem" Text="Open XenRGB" />
+                    <MenuFlyoutItem x:Name="TrayExitItem" Text="Exit" />
                 </MenuFlyout>
             </tb:TaskbarIcon.ContextFlyout>
         </tb:TaskbarIcon>

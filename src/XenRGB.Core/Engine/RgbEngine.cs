@@ -73,11 +73,21 @@ public sealed class RgbEngine : IDisposable
         if (_renderThread != null)
             return;
 
+        try
+        {
+            using var proc = Process.GetCurrentProcess();
+            if (proc.PriorityClass == ProcessPriorityClass.Normal)
+            {
+                proc.PriorityClass = ProcessPriorityClass.AboveNormal;
+            }
+        }
+        catch { }
+
         _renderThread = new Thread(RenderLoop)
         {
             Name = "XenRGB.EngineLoop",
             IsBackground = true,
-            Priority = ThreadPriority.AboveNormal
+            Priority = ThreadPriority.Highest
         };
         _renderThread.Start();
     }
@@ -171,11 +181,11 @@ public sealed class RgbEngine : IDisposable
 
         while (!_cts.IsCancellationRequested)
         {
-            // If lighting is disabled, keep devices off and send keepalive black frames every 1000ms.
-            // This prevents keyboard watchdogs from reverting to default hardware effects, while consuming virtually 0% CPU.
+            // If lighting is disabled, keep devices off and send keepalive black frames every 400ms.
+            // This prevents keyboard watchdogs (~1000ms) from reverting to default hardware effects, while consuming virtually 0% CPU.
             if (!_isLightingEnabled)
             {
-                bool woken = _wakeEvent.Wait(1000, _cts.Token);
+                bool woken = _wakeEvent.Wait(400, _cts.Token);
                 if (woken)
                 {
                     sw.Restart();

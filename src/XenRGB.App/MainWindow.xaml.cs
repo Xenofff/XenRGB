@@ -67,6 +67,13 @@ public sealed partial class MainWindow : Window
         TrayIcon.LeftClickCommand = restoreCommand;
         TrayIcon.DoubleClickCommand = restoreCommand;
 
+        // H.NotifyIcon PopupMenu mode invokes MenuFlyoutItem.Command rather than Click
+        TrayTurnOnItem.Command = new SimpleCommand(TrayTurnOn);
+        TrayTurnOffItem.Command = new SimpleCommand(TrayTurnOff);
+        TrayGoodNightItem.Command = new SimpleCommand(TrayGoodNight);
+        TrayOpenItem.Command = restoreCommand;
+        TrayExitItem.Command = new SimpleCommand(TrayExit);
+
         // Subclass window procedure for Win32 power broadcasts and window sizing
         try
         {
@@ -127,24 +134,19 @@ public sealed partial class MainWindow : Window
         SetForegroundWindow(_hwnd);
     }
 
-    private void TrayOpen_Click(object sender, RoutedEventArgs e)
-    {
-        RestoreWindow();
-    }
-
-    private void TrayTurnOn_Click(object sender, RoutedEventArgs e)
+    private void TrayTurnOn()
     {
         _coord.Automation.TurnOn();
         UpdateTrayStatus();
     }
 
-    private void TrayTurnOff_Click(object sender, RoutedEventArgs e)
+    private void TrayTurnOff()
     {
         _coord.Automation.TurnOff();
         UpdateTrayStatus();
     }
 
-    private void TrayGoodNight_Click(object sender, RoutedEventArgs e)
+    private void TrayGoodNight()
     {
         if (_coord.Automation.IsGoodNightActive)
             _coord.Automation.TurnOn();
@@ -153,12 +155,14 @@ public sealed partial class MainWindow : Window
         UpdateTrayStatus();
     }
 
-    private void TrayExit_Click(object sender, RoutedEventArgs e)
+    private void TrayExit()
     {
         _isExiting = true;
-        TrayIcon?.Dispose();
-        _coord.Dispose();
-        Application.Current.Exit();
+        try { TrayIcon?.Dispose(); } catch { }
+        try { _coord.Dispose(); } catch { }
+        try { Close(); } catch { }
+        try { Application.Current.Exit(); } catch { }
+        Environment.Exit(0);
     }
 
     private IntPtr WindowSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, UIntPtr uIdSubclass, IntPtr dwRefData)

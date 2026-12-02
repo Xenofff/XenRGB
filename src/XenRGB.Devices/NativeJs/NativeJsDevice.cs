@@ -294,7 +294,8 @@ public class NativeJsDevice : IRgbDevice
 
         _context.SetLedMapping(mappings);
 
-        Throttler = new DeviceFrameThrottler(TimeSpan.FromSeconds(1.0), null, 2);
+        // 250ms heartbeat prevents ~1000ms keyboard firmware watchdogs from reverting to hardware rainbow on static/slow effects
+        Throttler = new DeviceFrameThrottler(TimeSpan.FromMilliseconds(250), null, 2);
     }
 
     public int LedCount { get; }
