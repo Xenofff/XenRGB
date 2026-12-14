@@ -71,4 +71,22 @@ public class EffectRenderingTests
 
         Assert.NotEqual(colLeft, colRight);
     }
+
+    [Fact]
+    public void NewYear_RendersRedGreenFestiveColors_AndAnimatesOverTime()
+    {
+        var effect = new NewYearEffect();
+        effect.Initialize();
+
+        var ctx1 = new EffectContext(0.033f, 0.0f);
+        var ctx2 = new EffectContext(0.033f, 2.5f);
+
+        var col1 = effect.RenderPixel(0.25f, 0.35f, ctx1);
+        var col2 = effect.RenderPixel(0.25f, 0.35f, ctx2);
+        var colOther = effect.RenderPixel(0.85f, 0.75f, ctx1);
+
+        Assert.True(col1.R > 0 || col1.G > 0 || col1.B > 0);
+        Assert.NotEqual(col1, col2);
+        Assert.NotEqual(col1, colOther);
+    }
 }

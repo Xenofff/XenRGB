@@ -32,6 +32,7 @@ public sealed class EffectRegistry
         Register(new RainbowEffect());
         Register(new BiohazardEffect());
         Register(new CyberpunkNeonEffect());
+        Register(new NewYearEffect());
         Register(new PlainColorEffect());
     }
 
